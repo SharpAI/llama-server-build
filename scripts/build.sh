@@ -62,6 +62,15 @@ case "$OS" in
     *)      echo "❌ Unsupported OS: $OS"; exit 1 ;;
 esac
 
+# macOS minimum version. GitHub retired the macos-14 runners, and a build on a
+# newer runner otherwise defaults its minimum to the runner's own macOS, so the
+# binaries would refuse to start on older Macs. Pin it (clang and cmake both read
+# MACOSX_DEPLOYMENT_TARGET); check-macos-linkage.sh fails any file above it.
+if [ "$PLATFORM_OS" = "macos" ]; then
+    export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-14.0}"
+    echo "🍎 macOS deployment target: ${MACOSX_DEPLOYMENT_TARGET}"
+fi
+
 # Cross-compilation support (e.g. CROSS_ARCH=x86_64 on arm64 macOS)
 CROSS_COMPILE_ARGS=()
 if [ -n "${CROSS_ARCH:-}" ]; then
@@ -135,6 +144,7 @@ if [ "$PLATFORM_OS" = "macos" ]; then
     CMAKE_ARGS+=(
         -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON
         -DCMAKE_INSTALL_RPATH="@loader_path"
+        -DCMAKE_OSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET}"
     )
 elif [ "$PLATFORM_OS" = "linux" ]; then
     CMAKE_ARGS+=(
