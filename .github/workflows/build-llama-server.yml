@@ -185,14 +185,14 @@ jobs:
 
           # ── macOS ──
           - name: macos-arm64-metal
-            runner: macos-14
+            runner: macos-15
             os: macos
             acceleration: metal
             cuda_version: ''
             cuda_architectures: ''
 
           - name: macos-x64-cpu
-            runner: macos-14
+            runner: macos-15
             os: macos
             acceleration: cpu
             cross_arch: x86_64
@@ -407,7 +407,7 @@ jobs:
           - { name: macos-x64-cpu,     acceleration: cpu,   cross_arch: x86_64,   arch: x86_64, variant: noopenssl, suffix: noopenssl }
           - { name: macos-x64-cpu,     acceleration: cpu,   cross_arch: x86_64,   arch: x86_64, variant: staticssl, suffix: staticssl }
     name: ${{ matrix.name }}-${{ matrix.variant }}
-    runs-on: macos-14
+    runs-on: macos-15
     env:
       VERSION: ${{ needs.detect-version.outputs.version }}
     steps:
@@ -423,6 +423,9 @@ jobs:
           CROSS_ARCH: ${{ matrix.cross_arch }}
           SSL_VARIANT: ${{ matrix.variant }}
           OPENSSL_ROOT_DIR: ${{ runner.temp }}/openssl-static
+          # The rebuilt archives replace released macOS assets for API-only use
+          # (Aegis); skip the build-time UI download (see scripts/build.sh).
+          EMBED_UI: '0'
         run: bash scripts/build.sh "$VERSION" "${{ matrix.acceleration }}"
 
       - name: Extract built archive

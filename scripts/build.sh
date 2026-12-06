@@ -62,6 +62,15 @@ case "$OS" in
     *)      echo "❌ Unsupported OS: $OS"; exit 1 ;;
 esac
 
+# macOS minimum version. GitHub retired the macos-14 runners, and a build on a
+# newer runner otherwise defaults its minimum to the runner's own macOS, so the
+# binaries would refuse to start on older Macs. Pin it (clang and cmake both read
+# MACOSX_DEPLOYMENT_TARGET); check-macos-linkage.sh fails any file above it.
+if [ "$PLATFORM_OS" = "macos" ]; then
+    export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-14.0}"
+    echo "🍎 macOS deployment target: ${MACOSX_DEPLOYMENT_TARGET}"
+fi
+
 # Cross-compilation support (e.g. CROSS_ARCH=x86_64 on arm64 macOS)
 CROSS_COMPILE_ARGS=()
 if [ -n "${CROSS_ARCH:-}" ]; then
@@ -131,10 +140,22 @@ CMAKE_ARGS=(
     -DLLAMA_BUILD_SERVER=ON
 )
 
+# EMBED_UI=0 builds the server without its embedded web page. Newer llama.cpp
+# (v0.x) fetches prebuilt UI assets from a Hugging Face bucket at build time;
+# rebuilding an older tag later can fail when the bucket no longer serves the
+# matching assets (v0.7.0 on 2026-12-06: b1 gone, "latest" fails the asset
+# check). The HTTP API (/health, /completion, /v1/*) is unaffected; only the
+# browser page at / is absent. Older tags ignore these unknown options.
+if [ "${EMBED_UI:-1}" = "0" ]; then
+    CMAKE_ARGS+=( -DLLAMA_USE_PREBUILT_UI=OFF -DLLAMA_BUILD_UI=OFF )
+    echo "🧩 Embedded web UI: off (EMBED_UI=0)"
+fi
+
 if [ "$PLATFORM_OS" = "macos" ]; then
     CMAKE_ARGS+=(
         -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON
         -DCMAKE_INSTALL_RPATH="@loader_path"
+        -DCMAKE_OSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET}"
     )
 elif [ "$PLATFORM_OS" = "linux" ]; then
     CMAKE_ARGS+=(

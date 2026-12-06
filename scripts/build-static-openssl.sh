@@ -20,6 +20,10 @@ case "$ARCH" in
     *) echo "unsupported arch $ARCH"; exit 1 ;;
 esac
 
+# Same minimum macOS as build.sh, so static libssl/libcrypto do not raise the
+# minimum of the binary they are linked into.
+export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-14.0}"
+
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 curl -fsSL -o "$WORK/openssl.tgz" \
