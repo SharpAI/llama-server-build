@@ -140,6 +140,17 @@ CMAKE_ARGS=(
     -DLLAMA_BUILD_SERVER=ON
 )
 
+# EMBED_UI=0 builds the server without its embedded web page. Newer llama.cpp
+# (v0.x) fetches prebuilt UI assets from a Hugging Face bucket at build time;
+# rebuilding an older tag later can fail when the bucket no longer serves the
+# matching assets (v0.7.0 on 2026-12-06: b1 gone, "latest" fails the asset
+# check). The HTTP API (/health, /completion, /v1/*) is unaffected; only the
+# browser page at / is absent. Older tags ignore these unknown options.
+if [ "${EMBED_UI:-1}" = "0" ]; then
+    CMAKE_ARGS+=( -DLLAMA_USE_PREBUILT_UI=OFF -DLLAMA_BUILD_UI=OFF )
+    echo "🧩 Embedded web UI: off (EMBED_UI=0)"
+fi
+
 if [ "$PLATFORM_OS" = "macos" ]; then
     CMAKE_ARGS+=(
         -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON

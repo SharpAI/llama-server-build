@@ -423,6 +423,9 @@ jobs:
           CROSS_ARCH: ${{ matrix.cross_arch }}
           SSL_VARIANT: ${{ matrix.variant }}
           OPENSSL_ROOT_DIR: ${{ runner.temp }}/openssl-static
+          # The rebuilt archives replace released macOS assets for API-only use
+          # (Aegis); skip the build-time UI download (see scripts/build.sh).
+          EMBED_UI: '0'
         run: bash scripts/build.sh "$VERSION" "${{ matrix.acceleration }}"
 
       - name: Extract built archive
